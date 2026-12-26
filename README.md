@@ -1,1 +1,5 @@
-# film-room-share
+# Film Room 共有ページ
+
+Film Room（Macの写真アプリ）で仕上げた写真を、スマホの共有画面へ渡すためのページです。
+
+写真はスマホの中で受け渡すだけで、このページからはどこにも送信しません（Content-Security-Policy で通信を止めています）。

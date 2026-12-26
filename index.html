@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; base-uri 'none'; form-action 'none'">
+<title>Film Room 共有</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:640px;background:#1b1b1b;color:#eee;font:16px/1.7 system-ui,sans-serif;padding:24px 18px 40px}
+h1{font-size:22px;margin:0 0 6px}p{margin:0 0 16px;color:#c4c4c4}
+button{display:block;width:100%;min-height:60px;margin:0 0 14px;border:0;border-radius:10px;background:#e8553d;color:#fff;font:inherit;font-weight:600;font-size:18px}button:disabled{opacity:.5}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}#g img{width:100%;height:150px;object-fit:contain;background:#111;border-radius:6px}
+#s{color:#fff;white-space:pre-line}#s:empty{display:none}
+</style></head><body>
+<h1 id="h">写真を共有する</h1><p id="t">写真を受け取っています…</p>
+<button id="b" hidden></button><p id="s" role="status"></p><div id="g"></div>
+<script>
+// Film Room から受け取った写真を、スマホの共有画面へ渡すだけのページ。
+// 上の Content-Security-Policy により、このページはどこにも通信できない。写真はスマホの外へ出ない。
+const $=i=>document.getElementById(i),MOST=10,BYTES=48e6;let groups=[],at=0;
+const label=()=>{const n=groups.length;$('b').textContent=at>=n?'もう一度共有する':n>1?`共有する（${at+1} / ${n}回目・${groups[at].length}枚）`:'共有する'};
+const show=(files,text)=>{groups=[];at=0;let g=[],z=0;for(const f of files){if(g.length&&(g.length>=MOST||z+f.size>BYTES)){groups.push(g);g=[];z=0}g.push(f);z+=f.size}if(g.length)groups.push(g);
+ $('t').textContent=text;$('g').replaceChildren(...files.map(f=>{const i=new Image;i.alt=f.name;i.src=URL.createObjectURL(f);return i}));
+ if(!navigator.canShare||!navigator.canShare({files:groups[0]})){$('s').textContent='このブラウザでは写真を共有できません。Chrome で開いてください。';return}label();$('b').hidden=false};
+$('b').onclick=async()=>{if(at>=groups.length)at=0;$('b').disabled=true;$('s').textContent='';try{await navigator.share({files:groups[at]});at++;$('s').textContent=at<groups.length?'続けて、残りの写真も共有してください。':'アプリに渡しました。'}catch(e){if(e.name!=='AbortError')$('s').textContent=`共有できませんでした（${e.name}）。`}$('b').disabled=false;label()};
+const sample=async()=>{const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,'#d8b48a');g.addColorStop(1,'#46636b');x.fillStyle=g;x.fillRect(0,0,1080,1350);x.fillStyle='#fff';x.font='600 72px sans-serif';x.textAlign='center';x.fillText('Film Room',540,640);x.font='44px sans-serif';x.fillText('ためしの画像です',540,730);
+ const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));$('h').textContent='共有のためし';show([new File([b],'film-room-test.jpg',{type:'image/jpeg'})],'下のためしの画像を共有して、Instagram・Threads・Flickr の投稿画面に入るか確かめるページです。投稿はしなくて大丈夫です。')};
+if(opener){addEventListener('message',e=>{if(e.source!==opener||e.data?.kind!=='film-room')return;const f=(e.data.files||[]).filter(f=>f instanceof File&&/^image\//.test(f.type));if(f.length)show(f,`${f.length}枚を受け取りました。「共有する」を押して、アプリを選んでください。`)});opener.postMessage('film-room-ready','*')}else sample();
+</script></body></html>
